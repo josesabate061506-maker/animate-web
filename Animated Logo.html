@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Animated Logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8edf1; --fg:#0f2230; --mut:#52687a; --a:#0b8f78; --b:#3a5bd9; --glow:rgba(58,91,217,.22);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0f2230;--fg:#eef2ef;--mut:#8fa6b6;--a:#9ef0d0;--b:#6fa8ff;--glow:rgba(111,168,255,.28);color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0f2230;--fg:#eef2ef;--mut:#8fa6b6;--a:#9ef0d0;--b:#6fa8ff;--glow:rgba(111,168,255,.28);color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Syne",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.stage{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3.2vw,34px)}
+.glow{position:absolute;width:min(70vw,640px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);filter:blur(30px);opacity:0;pointer-events:none}
+.lockup{position:relative;display:flex;align-items:center;visibility:hidden}
+.mark{width:clamp(84px,15vw,150px);height:auto;flex:none;overflow:visible}
+.word{overflow:hidden;white-space:nowrap;font-weight:700;font-size:clamp(46px,9vw,92px);line-height:1.2;letter-spacing:-.02em;padding-bottom:.04em}
+.ch{display:inline-block;will-change:transform}
+.meta{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;visibility:hidden}
+.rule{width:clamp(80px,14vw,140px);height:2px;background:linear-gradient(90deg,var(--a),var(--b));transform-origin:left center;border-radius:2px}
+.tag{font-weight:600;font-size:clamp(13px,1.9vw,17px);color:var(--mut);letter-spacing:.04em}
+button{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:600 13px "Syne",system-ui,sans-serif;color:var(--mut);background:none;border:1px solid color-mix(in srgb,var(--mut) 40%,transparent);padding:9px 18px;border-radius:99px;cursor:pointer;transition:color .2s,border-color .2s}
+button:hover{color:var(--fg);border-color:var(--fg)}
+button:focus-visible{outline:2px solid var(--b);outline-offset:3px}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="glow" id="glow"></div>
+
+  <div class="lockup" id="lockup" role="img" aria-label="Lumen">
+    <svg class="mark" id="markSvg" viewBox="-80 -80 160 160" aria-hidden="true">
+      <defs>
+        <linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="-70" y1="-70" x2="70" y2="70">
+          <stop offset="0" style="stop-color:var(--a)"/><stop offset="1" style="stop-color:var(--b)"/>
+        </linearGradient>
+        <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="-100" y1="-30" x2="100" y2="30" gradientTransform="translate(-300 0)">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".44" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".95"/>
+          <stop offset=".56" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <g id="shapes" fill="none" stroke-width="3.2" stroke-linejoin="round">
+          <circle id="ring" r="70" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+          <g id="sqG"><rect id="sq" x="-38" y="-38" width="76" height="76" rx="20" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></g>
+          <g id="dmG"><rect id="dm" x="-38" y="-38" width="76" height="76" rx="20" transform="rotate(45)" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></g>
+        </g>
+      </defs>
+      <g id="mk">
+        <circle id="wave" r="70" fill="none" stroke="url(#grad)" stroke-width="1.5" opacity="0"/>
+        <use href="#shapes" stroke="url(#grad)"/>
+        <use id="sheenUse" href="#shapes" stroke="url(#sheen)" opacity="0"/>
+        <circle id="dot" r="9" fill="url(#grad)"/>
+      </g>
+    </svg>
+    <div class="word" id="word" aria-hidden="true"><span class="ch">l</span><span class="ch">u</span><span class="ch">m</span><span class="ch">e</span><span class="ch">n</span></div>
+  </div>
+
+  <div class="meta" id="meta">
+    <div class="rule" id="rule"></div>
+    <div class="tag" id="tag">Light, in motion.</div>
+  </div>
+
+  <button id="replay" type="button">Replay</button>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(function(){
+  var tl, reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function(s){return document.querySelector(s)};
+
+  function build(){
+    if(tl) tl.kill();
+    var word = $("#word");
+    gsap.set(word,{clearProps:"width,marginLeft"});
+    var W = Math.ceil(word.getBoundingClientRect().width) + 2;
+    var gap = Math.round(Math.max(14, parseFloat(getComputedStyle(word).fontSize) * .28));
+
+    tl = gsap.timeline({repeat:-1, repeatDelay:.5, defaults:{ease:"expo.out"}});
+
+    /* reset every loop */
+    tl.set("#lockup,#meta",{autoAlpha:1,scale:1,filter:"blur(0px)"},0)
+      .set("#ring,#sq,#dm",{strokeDashoffset:1},0)
+      .set("#sheenUse",{opacity:0},0);
+
+    /* 1. the mark draws itself, three strokes, one overshoot settle */
+    tl.fromTo("#mk",{rotation:-28,svgOrigin:"0 0"},{rotation:0,svgOrigin:"0 0",duration:2.2},0.1)
+      .fromTo("#glow",{opacity:0,scale:.6},{opacity:1,scale:1,duration:2},0.3)
+      .to("#ring",{strokeDashoffset:0,duration:1.5,ease:"power3.inOut"},0.2)
+      .to("#sq",{strokeDashoffset:0,duration:1.3,ease:"power3.inOut"},0.45)
+      .to("#dm",{strokeDashoffset:0,duration:1.3,ease:"power3.inOut"},0.65)
+      .fromTo("#sqG",{rotation:-90,svgOrigin:"0 0"},{rotation:0,svgOrigin:"0 0",duration:2},0.45)
+      .fromTo("#dmG",{rotation:90,svgOrigin:"0 0"},{rotation:0,svgOrigin:"0 0",duration:2},0.65)
+
+    /* 2. the core ignites and sends out a ripple */
+      .fromTo("#dot",{scale:0,svgOrigin:"0 0"},{scale:1,svgOrigin:"0 0",duration:1,ease:"back.out(3)"},1.15)
+      .fromTo("#wave",{scale:.55,opacity:.7,svgOrigin:"0 0"},{scale:2.4,opacity:0,svgOrigin:"0 0",duration:1.5,ease:"power2.out"},1.15)
+
+    /* 3. the lockup opens: mark slides as the wordmark unfolds, letters rise through the mask */
+      .fromTo(word,{width:0,marginLeft:0},{width:W,marginLeft:gap,duration:1.4,ease:"expo.inOut"},1.6)
+      .fromTo(".ch",{yPercent:118,rotate:9,transformOrigin:"0% 100%"},{yPercent:0,rotate:0,duration:1.2,stagger:.07},1.85)
+
+    /* 4. one pass of light across the mark */
+      .set("#sheenUse",{opacity:1},2.5)
+      .fromTo("#sheen",{attr:{gradientTransform:"translate(-300 0)"}},{attr:{gradientTransform:"translate(300 0)"},duration:1.3,ease:"power2.inOut"},2.5)
+      .set("#sheenUse",{opacity:0},3.8)
+
+    /* 5. signature line and tagline */
+      .fromTo("#rule",{scaleX:0},{scaleX:1,duration:1.3},2.5)
+      .fromTo("#tag",{autoAlpha:0,y:10,letterSpacing:".28em"},{autoAlpha:1,y:0,letterSpacing:".04em",duration:1.4},2.7)
+      .addLabel("hold",4.2)
+
+    /* 6. exit */
+      .to("#lockup,#meta",{autoAlpha:0,scale:.965,filter:"blur(10px)",duration:.8,ease:"power3.in",transformOrigin:"50% 50%"},6.1);
+
+    if(reduce){ tl.seek("hold").pause(); }
+  }
+
+  function start(){ build(); }
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+
+  var rz; window.addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(build,250)});
+  $("#replay").addEventListener("click",function(){ tl.restart(); });
+})();
+</script>
+</body>
+</html>
